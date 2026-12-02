@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vasai Sports Arena — Admin</title>
+  <meta name="description" content="Admin portal for Vasai Sports Arena — manage Badminton Court, Turf, and Gaming Zone bookings." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Vasai Sports Arena Admin" />
+  <meta property="og:title" content="Vasai Sports Arena — Admin Portal" />
+  <meta property="og:description" content="Manage Badminton Court, Turf, and Gaming Zone bookings, schedules, and offers at Vasai Sports Arena." />
+  <meta property="og:image" content="/assets/vsa-og.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Vasai Sports Arena — Admin Portal" />
+  <meta name="twitter:description" content="Manage Badminton Court, Turf, and Gaming Zone bookings, schedules, and offers at Vasai Sports Arena." />
+  <meta name="twitter:image" content="/assets/vsa-og.jpg" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VSA Admin" />
+  <style>
+    :root, html[data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+      --input-bg: #0f172a;
+    }
+    html[data-theme="light"] {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.09);
+      --input-bg: #f8fafc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 22px 16px 40px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .wrap { width: 100%; max-width: 540px; margin-top: 12px; }
+    .welcome-lbl { font-size: 20px; font-weight: 800; margin: 0 4px 10px; color: var(--text); }
+    .hero {
+      border-radius: 22px;
+      overflow: hidden;
+      background: linear-gradient(90deg, #ffffff 25%, #f1f5f9 50%, #ffffff 75%);
+      background-size: 200% 100%;
+      animation: vsaShimmer 1.4s ease-in-out infinite;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      padding: 12px;
+    }
+    .hero.loaded { background: #ffffff; animation: none; }
+    .hero img { width: 100%; height: auto; display: block; object-fit: contain; }
+    .section-title { margin: 22px 4px 12px; font-size: 14px; font-weight: 700; color: var(--muted); }
+    .grid { display: grid; gap: 12px; }
+    .adm-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .adm-btn:hover { transform: translateY(-2px); border-color: rgba(16, 185, 129, 0.5); }
+    .adm-left { display: flex; align-items: center; gap: 14px; }
+    .adm-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: rgba(148, 163, 184, 0.14); }
+    .adm-name { font-size: 16.5px; font-weight: 800; }
+    .adm-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .arrow { font-size: 18px; font-weight: 700; color: #10b981; }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10000;
+      backdrop-filter: blur(4px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+    }
+    .modal h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .modal input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 16px;
+      letter-spacing: 3px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .err { color: #fb7185; font-size: 12.5px; min-height: 18px; margin-bottom: 8px; text-align: center; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .m-btn { padding: 11px; border-radius: 12px; border: 0; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .m-cancel { background: rgba(148, 163, 184, 0.2); color: var(--text); }
+    .m-go { background: #10b981; color: #fff; }
+    
+@keyframes vsaShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.vsa-set-wrap {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 9999;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+.vsa-set-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+  transition: transform 0.25s ease, box-shadow 0.2s ease;
+}
+.vsa-set-btn:hover { transform: rotate(25deg) scale(1.04); }
+.vsa-set-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.vsa-set-wrap.open .vsa-set-menu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+.vsa-set-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 4px 0 6px;
+}
+.vsa-set-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.vsa-set-pills.two { grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
+.vsa-set-pill {
+  padding: 7px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.vsa-set-pill.active {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <p class="welcome-lbl" data-i18n="welcome">Welcome</p>
+    <div class="hero" id="vsaHeroBox">
+      <img src="../assets/vsa-logo.jpg" alt="Vasai Sports Arena" decoding="async" fetchpriority="high" onload="var b=document.getElementById('vsaHeroBox');if(b)b.classList.add('loaded');" />
+    </div>
+    <p class="section-title" data-i18n="panels">Admin Panels</p>
+    <div class="grid">
+      <button type="button" class="adm-btn" onclick="openPin('badminton')">
+        <div class="adm-left">
+          <div class="adm-icon">🏸</div>
+          <div>
+            <div class="adm-name" data-i18n="badminton">Badminton Court Admin</div>
+            <div class="adm-sub" data-i18n="badmintonSub">Courts, slots, bookings & offers</div>
+          </div>
+        </div>
+        <span class="arrow">→</span>
+      </button>
+      <button type="button" class="adm-btn" onclick="openPin('turf')">
+        <div class="adm-left">
+          <div class="adm-icon">⚽</div>
+          <div>
+            <div class="adm-name" data-i18n="turf">Turf Admin</div>
+            <div class="adm-sub" data-i18n="turfSub">Turf schedule, bookings & offers</div>
+          </div>
+        </div>
+        <span class="arrow">→</span>
+      </button>
+      <button type="button" class="adm-btn" onclick="openPin('gaming')">
+        <div class="adm-left">
+          <div class="adm-icon">🎮</div>
+          <div>
+            <div class="adm-name" data-i18n="gaming">Gaming Zone Admin</div>
+            <div class="adm-sub" data-i18n="gamingSub">PC, PS, VR & Simulator management</div>
+          </div>
+        </div>
+        <span class="arrow">→</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="pinModal">
+    <div class="modal">
+      <h2 id="pinTitle">Enter Admin Password</h2>
+      <p id="pinDesc">Enter your password to open the admin panel.</p>
+      <form onsubmit="event.preventDefault();submitPin();">
+        <input type="password" id="pinInput" inputmode="numeric" enterkeyhint="go" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter'||event.keyCode===13){event.preventDefault();submitPin();}" />
+      </form>
+      <div class="err" id="pinErr"></div>
+      <div class="modal-actions">
+        <button type="button" class="m-btn m-cancel" onclick="closePin()" data-i18n="cancel">Cancel</button>
+        <button type="button" class="m-btn m-go" onclick="submitPin()" data-i18n="unlock">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  
+(function () {
+  var LANG_KEY = "vsa_lang";
+  var THEME_KEY = "vsa_portal_theme";
+
+  window.getVsaLang = function () {
+    try {
+      var v = localStorage.getItem(LANG_KEY);
+      return v === "hi" || v === "mr" ? v : "en";
+    } catch (e) { return "en"; }
+  };
+
+  window.getPortalTheme = function (def) {
+    try {
+      var v = localStorage.getItem(THEME_KEY);
+      return v === "light" || v === "dark" ? v : def;
+    } catch (e) { return def; }
+  };
+
+  window.setPortalTheme = function (t) {
+    if (t !== "light" && t !== "dark") t = "light";
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    document.documentElement.setAttribute("data-theme", t);
+    syncPills();
+  };
+
+  window.setVsaLang = function (lang) {
+    if (lang !== "en" && lang !== "hi" && lang !== "mr") lang = "en";
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    syncPills();
+    if (typeof window.applyPortalI18n === "function") window.applyPortalI18n();
+  };
+
+  function syncPills() {
+    var l = window.getVsaLang();
+    var t = document.documentElement.getAttribute("data-theme") || "light";
+    document.querySelectorAll("[data-lang]").forEach(function (el) {
+      el.classList.toggle("active", el.getAttribute("data-lang") === l);
+    });
+    document.querySelectorAll("[data-theme-opt]").forEach(function (el) {
+      el.classList.toggle("active", el.getAttribute("data-theme-opt") === t);
+    });
+  }
+
+  function mountSettings(defaultTheme) {
+    window.setPortalTheme(window.getPortalTheme(defaultTheme));
+    var wrap = document.createElement("div");
+    wrap.className = "vsa-set-wrap";
+    wrap.id = "vsaSetWrap";
+    wrap.innerHTML =
+      '<button type="button" class="vsa-set-btn" id="vsaSetBtn" aria-label="Settings">' +
+        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' +
+      '</button>' +
+      '<div class="vsa-set-menu">' +
+        '<div class="vsa-set-lbl" data-i18n="langLbl">Language</div>' +
+        '<div class="vsa-set-pills">' +
+          '<button type="button" class="vsa-set-pill" data-lang="en">English</button>' +
+          '<button type="button" class="vsa-set-pill" data-lang="hi">हिन्दी</button>' +
+          '<button type="button" class="vsa-set-pill" data-lang="mr">मराठी</button>' +
+        '</div>' +
+        '<div class="vsa-set-lbl" data-i18n="themeLbl">Theme</div>' +
+        '<div class="vsa-set-pills two">' +
+          '<button type="button" class="vsa-set-pill" data-theme-opt="light" data-i18n="lightLbl">☀️ Light</button>' +
+          '<button type="button" class="vsa-set-pill" data-theme-opt="dark" data-i18n="darkLbl">🌙 Dark</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    document.getElementById("vsaSetBtn").addEventListener("click", function (e) {
+      e.stopPropagation();
+      wrap.classList.toggle("open");
+    });
+    wrap.addEventListener("click", function (e) { e.stopPropagation(); });
+    document.addEventListener("click", function () { wrap.classList.remove("open"); });
+    wrap.querySelectorAll("[data-lang]").forEach(function (b) {
+      b.addEventListener("click", function () { window.setVsaLang(b.getAttribute("data-lang")); });
+    });
+    wrap.querySelectorAll("[data-theme-opt]").forEach(function (b) {
+      b.addEventListener("click", function () { window.setPortalTheme(b.getAttribute("data-theme-opt")); });
+    });
+    syncPills();
+  }
+  window.mountPortalSettings = mountSettings;
+})();
+
+  (function () {
+    var box = document.getElementById("vsaHeroBox");
+    var img = box && box.querySelector("img");
+    if (img && img.complete) box.classList.add("loaded");
+
+    var TARGETS = {
+      badminton: { url: "./badminton/index.html", key: "vnb_adm", pin: "1234", label: "Badminton Court Admin" },
+      turf:      { url: "./turf/index.html",      key: "vst_own", pin: "1234", label: "Turf Admin" },
+      gaming:    { url: "./gaming/index.html",    key: "vgz_adm", pin: "1234", label: "Gaming Zone Admin" }
+    };
+    var activeTarget = null;
+    var handlingPop = false;
+
+    window.openPin = function (id) {
+      activeTarget = TARGETS[id];
+      if (!activeTarget) return;
+      document.getElementById("pinTitle").textContent = activeTarget.label;
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinErr").textContent = "";
+      document.getElementById("pinModal").classList.add("open");
+      if (!handlingPop) { try { history.pushState({ vsaPin: true }, ""); } catch (e) {} }
+      setTimeout(function () { document.getElementById("pinInput").focus(); }, 50);
+    };
+    window.closePin = function () {
+      document.getElementById("pinModal").classList.remove("open");
+      activeTarget = null;
+    };
+    window.submitPin = function () {
+      if (!activeTarget) return;
+      var val = (document.getElementById("pinInput").value || "").trim();
+      if (val !== activeTarget.pin) {
+        document.getElementById("pinErr").textContent = "Incorrect password. Please try again.";
+        return;
+      }
+      try { localStorage.setItem(activeTarget.key, "true"); } catch (e) {}
+      window.location.href = activeTarget.url;
+    };
+
+    var P = {
+      en: { welcome: "Welcome", panels: "Admin Panels", badminton: "Badminton Court Admin", badmintonSub: "Courts, slots, bookings & offers", turf: "Turf Admin", turfSub: "Turf schedule, bookings & offers", gaming: "Gaming Zone Admin", gamingSub: "PC, PS, VR & Simulator management", cancel: "Cancel", unlock: "Unlock", langLbl: "Language", themeLbl: "Theme", lightLbl: "☀️ Light", darkLbl: "🌙 Dark" },
+      hi: { welcome: "स्वागत है", panels: "एडमिन पैनल", badminton: "बैडमिंटन कोर्ट एडमिन", badmintonSub: "कोर्ट, स्लॉट, बुकिंग और ऑफ़र", turf: "टर्फ़ एडमिन", turfSub: "टर्फ़ शेड्यूल, बुकिंग और ऑफ़र", gaming: "गेमिंग ज़ोन एडमिन", gamingSub: "पीसी, पीएस, वीआर और सिमुलेटर प्रबंधन", cancel: "रद्द करें", unlock: "खोलें", langLbl: "भाषा", themeLbl: "थीम", lightLbl: "☀️ लाइट", darkLbl: "🌙 डार्क" },
+      mr: { welcome: "स्वागत आहे", panels: "अ‍ॅडमिन पॅनेल्स", badminton: "बॅडमिंटन कोर्ट अ‍ॅडमिन", badmintonSub: "कोर्ट, स्लॉट, बुकिंग्ज आणि ऑफर्स", turf: "टर्फ अ‍ॅडमिन", turfSub: "टर्फ वेळापत्रक, बुकिंग्ज आणि ऑफर्स", gaming: "गेमिंग झोन अ‍ॅडमिन", gamingSub: "पीसी, पीएस, व्हीआर आणि सिम्युलेटर व्यवस्थापन", cancel: "रद्द करा", unlock: "उघडा", langLbl: "भाषा", themeLbl: "थीम", lightLbl: "☀️ लाइट", darkLbl: "🌙 डार्क" }
+    };
+    window.applyPortalI18n = function () {
+      var l = window.getVsaLang ? getVsaLang() : "en";
+      var d = P[l] || P.en;
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        var k = el.getAttribute("data-i18n");
+        if (d[k]) el.textContent = d[k];
+      });
+    };
+    mountPortalSettings("dark");
+    applyPortalI18n();
+
+    try { history.replaceState({ vsaAdminBase: true }, ""); } catch (e) {}
+    var setBtn = document.getElementById("vsaSetBtn");
+    var setWrap = document.getElementById("vsaSetWrap");
+    if (setBtn && setWrap) {
+      setBtn.addEventListener("click", function () {
+        if (setWrap.classList.contains("open") && !handlingPop) {
+          try { history.pushState({ vsaSet: true }, ""); } catch (e) {}
+        }
+      });
+    }
+    window.addEventListener("popstate", function () {
+      handlingPop = true;
+      try {
+        var modal = document.getElementById("pinModal");
+        if (modal && modal.classList.contains("open")) { window.closePin(); return; }
+        if (setWrap && setWrap.classList.contains("open")) setWrap.classList.remove("open");
+      } finally {
+        setTimeout(function () { handlingPop = false; }, 0);
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
