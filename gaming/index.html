@@ -1137,10 +1137,7 @@
     .vsa-pt tr:not(:last-child) td { border-bottom: 1px dashed rgba(148,163,184,0.22); }
 
     /* === Smart Glassmorphism & Palette Integration === */
-    .card, .tile {
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
+    
     .nav {
       background: color-mix(in srgb, var(--cd) 82%, transparent) !important;
       backdrop-filter: blur(14px);
@@ -1249,6 +1246,77 @@
       padding: 3px 9px;
       border-radius: 999px;
     }
+
+
+    /* === VSA Floating Pill Nav (All Devices) & PC Aspect Ratio Compatibility === */
+    #app { padding-bottom: 98px !important; }
+    .nav {
+      left: 50% !important;
+      right: auto !important;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+      transform: translateX(-50%) !important;
+      width: min(460px, calc(100vw - 24px)) !important;
+      border-radius: 999px !important;
+      border: 1px solid var(--bd) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+      padding: 6px 10px !important;
+    }
+    @media (min-width: 768px) {
+      #app {
+        max-width: 920px !important;
+        padding: 24px 28px 112px !important;
+      }
+      .poster { min-height: 220px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)) !important; gap: 10px !important; }
+      .st-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important; }
+      .stats { grid-template-columns: repeat(4, 1fr) !important; }
+      .offer { max-width: 100%; }
+      .dates { justify-content: flex-start; }
+    }
+    @media (min-width: 1120px) {
+      #app { max-width: 1060px !important; }
+    }
+    .vsa-agree-row {
+      display: flex !important;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 14px 0 6px !important;
+      font-size: 13px;
+      color: var(--mu);
+      cursor: pointer;
+    }
+    .vsa-agree-row input[type="checkbox"] {
+      width: 18px !important;
+      height: 18px !important;
+      margin: 2px 0 0 !important;
+      flex-shrink: 0;
+      accent-color: var(--ac);
+    }
+    .vsa-agree-row a {
+      color: var(--ac);
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .vsa-legal-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin: 14px 0 6px;
+      font-size: 12.5px;
+      color: var(--mu);
+    }
+    .vsa-legal-link {
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      color: var(--mu);
+      font: inherit;
+      font-size: 12.5px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .vsa-legal-link:hover { color: var(--ac); }
 
 </style>
 
@@ -1655,6 +1723,7 @@
           name: "",
           mobile: "",
           pay: "upi",
+          agree: false,
           step: 1,
         };
         sheet();
@@ -1703,7 +1772,7 @@
             (amt !== B.hours * RATE ? " · offer price" : "") +
             "</span><b>₹" +
             amt +
-            '</b></div><button class="btn" onclick="proceed()">' +
+            '</b></div><label class="vsa-agree-row"><input type="checkbox" ' + (B.agree ? "checked" : "") + ' onchange="S.B.agree=this.checked;sheet()"><span>I have read our <a href="#" onclick="event.preventDefault();openLegal(\'privacy\',true)">Privacy Policy</a> and <a href="#" onclick="event.preventDefault();openLegal(\'terms\',true)">Terms &amp; Conditions</a></span></label>' + '<button class="btn" ' + (!B.agree ? "disabled " : "") + 'onclick="proceed()">' +
             (B.pay === "upi" ? "Continue to pay ₹" + amt : "Confirm booking") +
             "</button>";
         else if (B.step === 2)
@@ -1765,6 +1834,7 @@
         }
       }
       function proceed() {
+        if (S.B && !S.B.agree) return toast('Please agree to Privacy Policy and Terms & Conditions');
         var B = S.B;
         if (!B.name.trim()) return toast("Please enter your name");
         if (!/^\d{10}$/.test(B.mobile.trim()))
@@ -1946,7 +2016,7 @@
         sv("vgz_sent", NK);
         toast("🔔 " + title);
         try {
-          if (window.Notification && Notification.permission === "granted")
+          if (window.isAppNotifOn && isAppNotifOn() && window.Notification && Notification.permission === "granted")
             new Notification(title, { body: msg });
         } catch (e) {}
         if (S.entered) render();
@@ -1958,9 +2028,9 @@
         sv("vgz_notes", NT);
         var en = window.Notification && Notification.permission === "default";
         return (
-          '<h1>Alerts</h1><p class="mu sm" style="margin-bottom:12px"></p>' +
+          '<div class="row"><h1>Alerts</h1>' + (NT.length ? '<button type="button" class="btn o" style="width:auto;padding:7px 12px;font-size:12.5px" onclick="clearAllAlerts()">Clear all</button>' : '') + '</div><p class="mu sm" style="margin-bottom:12px"></p>' +
           (en
-            ? '<button class="btn o" style="margin-bottom:12px" onclick="askNP()">Turn on phone alerts</button>'
+            ? '<button class="btn o" style="margin-bottom:12px" onclick="toggleAppNotif()">Turn on phone alerts</button>'
             : "") +
           (NT.length
             ? NT.map(function (n) {
@@ -1991,7 +2061,7 @@
           var s = st(b.date, b.start).getTime(),
             L = fm(b.start);
           if (b.status === "confirmed" && s > now) {
-            [60, 30, 15].forEach(function (m) {
+            [15].forEach(function (m) {
               var rt = s - m * 6e4;
               if (now >= rt) {
                 var k = "r:" + b.id + ":" + m;
@@ -2134,6 +2204,7 @@
         OF = ld("vgz_offers", []);
       }
       window.addEventListener("storage", function (e) {
+        if (e.key === "vgz_tournaments") { if (typeof refreshTournaments === "function") refreshTournaments(); if (!S.B) render(); }
         if (e.key === "vgz_offers") {
           var prevIds = OF.map(function (x) { return x.id; });
           refreshOffers();
@@ -2149,6 +2220,7 @@
       });
       document.addEventListener("visibilitychange", function () {
         if (!document.hidden) {
+          if (typeof applySavedGamingPrices === "function") applySavedGamingPrices();
           refreshOffers();
           if (!S.B) render();
         }
@@ -2332,12 +2404,12 @@
         var prefHtml = prefs.map(function (p) {
           return '<div class="pref-row"><div><b>' + p[1] + '</b></div><input type="checkbox" ' + (prefOn(role,p[0]) ? 'checked' : '') + ' onchange="setPref(\'' + role + '\',\'' + p[0] + '\',this.checked)"></div>';
         }).join("");
-        var phonePermission = window.Notification && Notification.permission === "granted" ? "Notifications enabled" : "Turn on notifications";
-        var notifHtml = '<div class="card"><button class="btn o" style="margin:0 0 12px" type="button" onclick="askNP()">🔔 ' + phonePermission + '</button><button class="notification-toggle" type="button" aria-expanded="false" onclick="toggleNotificationPanel(this)"><span><b>Manage notifications</b></span><span class="nt-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="notification-panel" id="notification-panel"><div class="notification-panel-inner">' + prefHtml + '</div></div></div>';
+        var phonePermission = (window.isAppNotifOn && isAppNotifOn()) ? "Turn off notifications" : "Turn on notifications";
+        var notifHtml = '<div class="card"><button class="btn o" style="margin:0 0 12px" type="button" onclick="toggleAppNotif()">🔔 ' + phonePermission + '</button><button class="notification-toggle" type="button" aria-expanded="false" onclick="toggleNotificationPanel(this)"><span><b>Manage notifications</b></span><span class="nt-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="notification-panel" id="notification-panel"><div class="notification-panel-inner">' + prefHtml + '</div></div></div>';
 
         return '<h1>Profile</h1><h2>Appearance</h2><div class="card"><div class="row"><div><b>Theme</b><p class="mu sm"></p></div><button class="btn o" style="width:auto;min-width:125px" onclick="toggleTheme()">🌙 / ☀️ Theme</button></div></div>' +
           '<div class="card vsa-settings-card' + (window._vsaSettingsOpen ? ' open' : '') + '" id="vsaSettingsCard"><button type="button" class="vsa-settings-head" onclick="toggleVsaSettings()"><span class="vsa-settings-head-left"><span class="vsa-settings-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span><b>Settings</b><div class="mu sm"></div></span></span><svg class="vsa-settings-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="vsa-settings-body"><div class="vsa-settings-inner"><div class="vsa-settings-sub">Notifications</div>' + notifHtml + '<div class="vsa-settings-sub">Language</div><p class="mu sm" style="margin-bottom:8px"></p><div class="vsa-lang-pills"><button type="button" class="vsa-lang-pill' + (window.getVsaLang && getVsaLang()==='en' ? ' active' : '') + '" data-lang="en" onclick="setVsaLang(\'en\')">English</button><button type="button" class="vsa-lang-pill' + (window.getVsaLang && getVsaLang()==='hi' ? ' active' : '') + '" data-lang="hi" onclick="setVsaLang(\'hi\')">हिन्दी</button><button type="button" class="vsa-lang-pill' + (window.getVsaLang && getVsaLang()==='mr' ? ' active' : '') + '" data-lang="mr" onclick="setVsaLang(\'mr\')">मराठी</button></div></div></div></div>' +
-          '<h2>Contact</h2><div class="card"><div class="row"><div><b>VSA Gaming Zone</b><p class="mu sm"></p><p>8446444852</p></div><a href="tel:8446444852" class="btn" style="width:auto;text-decoration:none;display:inline-block">Call</a></div></div>' +
+          '<div class="vsa-legal-row"><button type="button" class="vsa-legal-link" onclick="openLegal(\'privacy\')">Privacy Policy</button><span>·</span><button type="button" class="vsa-legal-link" onclick="openLegal(\'terms\')">Terms &amp; Conditions</button></div>' + '<h2>Contact</h2><div class="card"><div class="row"><div><b>VSA Gaming Zone</b><p class="mu sm"></p><p>8446444852</p></div><a href="tel:8446444852" class="btn" style="width:auto;text-decoration:none;display:inline-block">Call</a></div></div>' +
           '<button class="btn d" style="margin-top:10px" onclick="askReset()">Reset all bookings</button>';
       }
       /* ===== VSA GAMING ZONE OVERRIDES: 24h, 15-min slots, filters, tariff pricing ===== */
@@ -2478,7 +2550,7 @@ bookV = function () {
 };
 openB = function (h, dur) {
   var d0 = dur || STEP;
-  S.B = { court: S.court, players: 1, date: S.date, start: h, hours: d0, name: "", mobile: "", pay: "upi", step: 1 };
+  S.B = { court: S.court, players: 1, date: S.date, start: h, hours: d0, name: "", mobile: "", pay: "upi", agree: false, step: 1 };
   S.B.hours = Math.min(d0, maxH(S.B)); sheet();
 };
 sheet = function () {
@@ -2487,7 +2559,7 @@ sheet = function () {
     h = '<div class="row"><h1 style="font-size:19px">' + sn(B.court, B) + " · " + fd(B.date) + '</h1><button class="btn t" style="width:auto;padding:4px 8px" onclick="closeS()">✕</button></div><p class="mu sm">Starts at ' + fm(B.start) + ". Use + to add 15 minutes." + minHint(B) +
       '</p><div class="step"><button ' + (B.hours <= STEP ? "disabled" : "") + ' onclick="S.B.hours-=STEP;sheet()">−</button><span class="vsa-step-edit"><input type="number" class="vsa-step-inp" style="width:44px!important" min="0" max="24" value="' + Math.floor(B.hours) + '" onchange="var hh=Math.max(0,Math.floor(+this.value||0));var mm=Math.round((B.hours%1)*60);var tot=Math.max(STEP,Math.min('+mx+',hh+mm/60));S.B.hours=Math.round(tot*4)/4;sheet()"><span class="vsa-step-unit">h</span><input type="number" class="vsa-step-inp" style="width:44px!important" min="0" max="45" step="15" value="' + Math.round((B.hours%1)*60) + '" onchange="var hh=Math.floor(B.hours);var mm=Math.round((+this.value||0)/15)*15;var tot=Math.max(STEP,Math.min('+mx+',hh+mm/60));S.B.hours=Math.round(tot*4)/4;sheet()"><span class="vsa-step-unit">m</span></span>' + "<button " + (B.hours >= mx ? "disabled" : "") + ' onclick="S.B.hours+=STEP;sheet()">+</button></div><p class="sm" style="text-align:center;margin-bottom:6px">' + fm(B.start) + " – " + fm(B.start + B.hours) + (B.hours >= mx ? '<br><span class="mu">No more free time after this</span>' : "") + "</p>" +
       (ps ? '<label>Players</label><div class="pay" style="flex-wrap:wrap">' + [1, 2, 3, 4, "c"].map(function (x) { return '<button style="flex:1 1 17%" class="' + (B.players === x ? "on" : "") + '" onclick="S.B.players=' + (x === "c" ? "'c'" : x) + ';sheet()">' + (x === "c" ? "Couple" : x + "P") + "</button>"; }).join("") + "</div>" : "") +
-      '<label>Your name</label><input id="bn" value="' + esc(B.name) + '" oninput="S.B.name=this.value" placeholder="Name"><label>Mobile number</label><input id="bm" type="tel" inputmode="numeric" maxlength="10" value="' + esc(B.mobile) + '" oninput="S.B.mobile=this.value" placeholder="10-digit number"><label>Payment</label><div class="pay"><button class="' + (B.pay === "upi" ? "on" : "") + '" onclick="S.B.pay=\'upi\';sheet()">UPI</button><button class="' + (B.pay === "cash" ? "on" : "") + '" onclick="S.B.pay=\'cash\';sheet()">Cash at venue</button></div><div class="kv" style="margin-top:14px"><span>' + hrs(B.hours) + (hasOffer(B) ? " · offer price" : "") + "</span><b>₹" + amt + '</b></div><button class="btn" onclick="proceed()">' + (B.pay === "upi" ? "Continue to pay ₹" + amt : "Confirm booking") + "</button>";
+      '<label>Your name</label><input id="bn" value="' + esc(B.name) + '" oninput="S.B.name=this.value" placeholder="Name"><label>Mobile number</label><input id="bm" type="tel" inputmode="numeric" maxlength="10" value="' + esc(B.mobile) + '" oninput="S.B.mobile=this.value" placeholder="10-digit number"><label>Payment</label><div class="pay"><button class="' + (B.pay === "upi" ? "on" : "") + '" onclick="S.B.pay=\'upi\';sheet()">UPI</button><button class="' + (B.pay === "cash" ? "on" : "") + '" onclick="S.B.pay=\'cash\';sheet()">Cash at venue</button></div><div class="kv" style="margin-top:14px"><span>' + hrs(B.hours) + (hasOffer(B) ? " · offer price" : "") + "</span><b>₹" + amt + '</b></div><label class="vsa-agree-row"><input type="checkbox" ' + (B.agree ? "checked" : "") + ' onchange="S.B.agree=this.checked;sheet()"><span>I have read our <a href="#" onclick="event.preventDefault();openLegal(\'privacy\',true)">Privacy Policy</a> and <a href="#" onclick="event.preventDefault();openLegal(\'terms\',true)">Terms &amp; Conditions</a></span></label>' + '<button class="btn" ' + (!B.agree ? "disabled " : "") + 'onclick="proceed()">' + (B.pay === "upi" ? "Continue to pay ₹" + amt : "Confirm booking") + "</button>";
   else if (B.step === 2)
     h = '<h1 style="font-size:19px">Pay with UPI</h1><p class="mu sm" style="margin:4px 0 12px">Scan the QR or pay to the number below using any UPI app, then tap "I have paid".</p><div class="card" style="text-align:center"><p class="mu sm">Amount</p><h1>₹' + amt + '</h1><div id="qr" style="display:flex;justify-content:center;margin:10px 0"></div><p><b>Anil</b></p><p>' + ADMIN_NO + '</p><button class="btn o" style="margin-top:10px" onclick="copyNo()">Copy number</button></div><button class="btn" onclick="finish()">I have paid ₹' + amt + '</button><button class="btn t" onclick="S.B.step=1;sheet()">Back</button>';
   else
@@ -2515,7 +2587,7 @@ function toggleAcc(id, stateKey, btn) {
   if (panel) panel.classList.toggle("open", S[stateKey]);
   if (btn) btn.setAttribute("aria-expanded", S[stateKey] ? "true" : "false");
 }
-function priceV() {
+function priceV() { if (typeof applySavedGamingPrices === "function") applySavedGamingPrices();
   return PL.map(function (x) {
     var durs = x[1].split("·").map(function (d) { return d.trim(); });
     return '<div class="vsa-pt-sec">' +
@@ -2548,11 +2620,11 @@ function priceListCard() {
     priceV() +
     '</div></div></div></div>';
 }
-homeV = function () {
+homeV = function () { if (typeof applySavedGamingPrices === "function") applySavedGamingPrices();
   refreshOffers(); var t = addD(0);
   return '<div class="vsa-hub-bar" id="vsaHubBar"><a href="../index.html" class="vsa-hub-btn"><span class="vsa-hub-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>All Facilities</span></a></div>' + '<p class="mu sm">Welcome</p><h1 style="margin-bottom:12px">VSA Gaming Zone</h1><div class="poster"><svg viewBox="0 0 100 60" fill="none" stroke="#00e5ff" stroke-width="1.2"><rect x="4" y="12" width="92" height="38" rx="19"/><path d="M26 22v18M17 31h18"/><circle cx="68" cy="26" r="3.5"/><circle cx="80" cy="36" r="3.5"/></svg><div class="shut">🎮</div><h1>Play more.<br>Book in seconds.</h1><p>   </p></div>' +
     '<button class="btn" style="margin-top:50px" onclick="go(\'book\')">Book a gaming slot</button>' +
-    '<div class="tiles"><div class="tile"><b>⏰</b><span>Open 24 hours</span></div><div class="tile"><b>🎮</b><span>26 stations</span></div><div class="tile"><b>💸</b><span>From ₹15</span></div></div>' +
+    '<div class="tiles"><div class="tile"><b>⏰</b><span>Open 24 hours</span></div><div class="tile"><b>🎮</b><span>26 stations</span></div><div class="tile"><b>💸</b><span>From ₹' + (function(){var p=ld('vgz_prices',null);var a=(p&&p.pc&&p.pc[0.25])||TARIFF.pc[0.25],b=(p&&p.sim&&p.sim[0.25])||TARIFF.sim[0.25],c=(p&&p.vr&&p.vr[0.25])||TARIFF.vr[0.25],d=(p&&p.ps&&p.ps[1]&&p.ps[1][0.25])||TARIFF.ps[1][0.25];return Math.min(a,b,c,d);})() + '</span></div></div>' +
 
     offBanner() + happyHourCard() + priceListCard() + '<h2 style="margin-top:16px">Location</h2><div class="card vsa-loc-card"><div class="vsa-loc-row"><div class="vsa-loc-info"><span class="vsa-loc-pin"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><div><b>Vasai Sports Arena</b><p class="mu sm"></p></div></div><a class="vsa-loc-btn" href="https://maps.app.goo.gl/AaXFvqqthLtSBgoE9" target="_blank" rel="noopener noreferrer">Directions ↗</a></div></div>';
 };
@@ -3151,6 +3223,121 @@ function tourneyBanner() {
     var card = document.getElementById("adm-acc-" + key);
     if (card) card.classList.toggle("open", !!window._vsaAdmAcc[key]);
   };
+})();
+
+</script>
+<script>
+
+var _baseOccTrn = occ;
+occ = function (c, d, h) {
+  var r = _baseOccTrn(c, d, h);
+  if (r) return r;
+  var trn = ld("vgz_tournaments", []);
+  for (var i = 0; i < trn.length; i++) {
+    var x = trn[i];
+    if (x.on && x.date === d && (x.targets || []).map(String).indexOf(String(c)) >= 0 && h >= x.start && h < x.end) {
+      return { by: "tournament", name: "Booked" };
+    }
+  }
+  return null;
+};
+
+</script>
+<script>
+
+/* === VSA Legal Modals, Clear Alerts & Admin 2-Day Retention === */
+function openLegal(type, fromBooking) {
+  var html = type === "terms" ? '<h3>Terms &amp; Conditions (Customer)</h3><p>Bookings are confirmed subject to slot availability. Cancellations made within 24 hours of the slot start time may be subject to a 50% cancellation policy.</p><p>Please arrive on time for your scheduled slot. Tournaments and coaching schedules reserved by the venue admin are blocked automatically.</p><p>By ticking the confirmation box and booking a slot, you agree to abide by venue rules and pay the displayed slot charges via UPI or cash at the venue.</p>' : '<h3>Privacy Policy (Customer)</h3><p>We collect only your <b>name</b>, <b>mobile number</b>, and <b>booking details</b> (selected facility, date, time, and payment mode) to confirm your slot and manage your booking.</p><p>Other customers cannot see your name or mobile number on the timetable—booked slots appear only as <i>Booked</i>. Your booking history on this device stays visible for 30 minutes after your slot ends.</p><p>Notifications are optional and controlled separately per app. Currently data is stored locally on your device until cloud database sync is enabled.</p>';
+  var backAction = fromBooking && S.B ? "sheet()" : "closeS()";
+  var backLabel = fromBooking && S.B ? "Back to booking" : "Close";
+  document.getElementById("ov").innerHTML =
+    '<div class="ov" onclick="if(event.target===this)' + backAction + '"><div class="sh">' +
+    '<div class="row" style="margin-bottom:8px"><h1 style="font-size:19px">' + (type === "terms" ? "Terms &amp; Conditions" : "Privacy Policy") + '</h1>' +
+    '<button type="button" class="btn t" style="width:auto;padding:4px 8px" onclick="' + backAction + '">✕</button></div>' +
+    '<div class="card sm" style="line-height:1.55">' + html.replace(/<h3>.*?<\/h3>/, "") + '</div>' +
+    '<button type="button" class="btn" style="margin-top:10px" onclick="' + backAction + '">' + backLabel + '</button>' +
+    '</div></div>';
+}
+function clearAllAlerts() {
+  if (typeof NT !== "undefined") {
+    NT = [];
+    sv("vgz_notes", NT);
+  }
+  if (typeof ADMIN_ALERTS !== "undefined") {
+    ADMIN_ALERTS = [];
+    sv("vgz_admin_alerts", ADMIN_ALERTS);
+  }
+  if (typeof OWNER_ALERTS !== "undefined") {
+    OWNER_ALERTS = [];
+    sv("vgz_owner_alerts", OWNER_ALERTS);
+  }
+  if (typeof render === "function") render();
+}
+
+</script>
+<script>
+
+/* === VSA Rock-Solid Date Scroll Preservation & Mobile Notifications === */
+(function () {
+  var NOTIF_KEY = (typeof K !== "undefined" && K.b ? K.b.split("_")[0] : "vsa") + "_notif_enabled";
+  window._vsaDatesScroll = window._vsaDatesScroll || [];
+
+  document.addEventListener("scroll", function (e) {
+    var el = e.target;
+    if (el && el.classList && el.classList.contains("dates")) {
+      var all = document.querySelectorAll(".dates");
+      var idx = Array.prototype.indexOf.call(all, el);
+      if (idx >= 0) window._vsaDatesScroll[idx] = el.scrollLeft;
+    }
+  }, true);
+
+  function restoreDatesScroll() {
+    var all = document.querySelectorAll(".dates");
+    for (var i = 0; i < all.length; i++) {
+      var pos = window._vsaDatesScroll[i];
+      if (typeof pos === "number" && pos > 0) all[i].scrollLeft = pos;
+    }
+  }
+
+  if (typeof window.render === "function" && !window.render._vsaDateKeep2) {
+    var _origR = window.render;
+    window.render = function () {
+      var before = document.querySelectorAll(".dates");
+      for (var i = 0; i < before.length; i++) {
+        window._vsaDatesScroll[i] = before[i].scrollLeft;
+      }
+      _origR.apply(this, arguments);
+      restoreDatesScroll();
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(restoreDatesScroll);
+      setTimeout(restoreDatesScroll, 25);
+    };
+    window.render._vsaDateKeep2 = true;
+  }
+
+  window.isAppNotifOn = function () {
+    try { return localStorage.getItem(NOTIF_KEY) === "true"; } catch (e) { return false; }
+  };
+
+  window.toggleAppNotif = function () {
+    var next = !window.isAppNotifOn();
+    try { localStorage.setItem(NOTIF_KEY, next ? "true" : "false"); } catch (e) {}
+
+    if (next && "Notification" in window && Notification.permission === "default") {
+      try {
+        var p = Notification.requestPermission(function () {
+          if (typeof window.render === "function") window.render();
+        });
+        if (p && typeof p.then === "function") {
+          p.then(function () {
+            if (typeof window.render === "function") window.render();
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    if (typeof window.render === "function") window.render();
+  };
+  window.askNP = window.toggleAppNotif;
 })();
 
 </script>
