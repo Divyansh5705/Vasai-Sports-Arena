@@ -1,4 +1,4 @@
-const CACHE_NAME = "vsa-customer-v17";
+const CACHE_NAME = "vsa-customer-v20";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/vsa-logo.jpg", "./assets/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(SHELL)).catch(() => {}));
@@ -13,12 +13,14 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (u.pathname.indexOf("/admin") === 0) return;
   e.respondWith(
-    fetch(e.request).then((res) => {
-      if (res && res.ok) {
-        const cp = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(e.request, cp));
-      }
-      return res;
-    }).catch(() => caches.match(e.request))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(e.request).then((cached) => {
+        const net = fetch(e.request).then((res) => {
+          if (res && res.ok) cache.put(e.request, res.clone());
+          return res;
+        }).catch(() => cached);
+        return cached || net;
+      })
+    )
   );
 });
