@@ -1137,6 +1137,77 @@
       color: var(--ao, #fff);
     }
 
+
+    /* === VSA Floating Pill Nav (All Devices) & PC Aspect Ratio Compatibility === */
+    #app { padding-bottom: 98px !important; }
+    .nav {
+      left: 50% !important;
+      right: auto !important;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+      transform: translateX(-50%) !important;
+      width: min(460px, calc(100vw - 24px)) !important;
+      border-radius: 999px !important;
+      border: 1px solid var(--bd) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+      padding: 6px 10px !important;
+    }
+    @media (min-width: 768px) {
+      #app {
+        max-width: 920px !important;
+        padding: 24px 28px 112px !important;
+      }
+      .poster { min-height: 220px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)) !important; gap: 10px !important; }
+      .st-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important; }
+      .stats { grid-template-columns: repeat(4, 1fr) !important; }
+      .offer { max-width: 100%; }
+      .dates { justify-content: flex-start; }
+    }
+    @media (min-width: 1120px) {
+      #app { max-width: 1060px !important; }
+    }
+    .vsa-agree-row {
+      display: flex !important;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 14px 0 6px !important;
+      font-size: 13px;
+      color: var(--mu);
+      cursor: pointer;
+    }
+    .vsa-agree-row input[type="checkbox"] {
+      width: 18px !important;
+      height: 18px !important;
+      margin: 2px 0 0 !important;
+      flex-shrink: 0;
+      accent-color: var(--ac);
+    }
+    .vsa-agree-row a {
+      color: var(--ac);
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .vsa-legal-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin: 14px 0 6px;
+      font-size: 12.5px;
+      color: var(--mu);
+    }
+    .vsa-legal-link {
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      color: var(--mu);
+      font: inherit;
+      font-size: 12.5px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .vsa-legal-link:hover { color: var(--ac); }
+
 </style>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -1861,7 +1932,7 @@
           var s = st(b.date, b.start).getTime(),
             L = fm(b.start);
           if (b.status === "confirmed" && s > now) {
-            [60, 30, 15].forEach(function (m) {
+            [15].forEach(function (m) {
               var rt = s - m * 6e4;
               if (now >= rt) {
                 var k = "r:" + b.id + ":" + m;
@@ -2346,7 +2417,7 @@
       }
       function adminBookingsV() {
         var total = bk.filter(function (b) {
-          return b.pay === "upi" || b.pay === "cash";
+          return (b.pay === "upi" || b.pay === "cash") && (Date.now() - st(b.date, b.start + b.hours).getTime() <= 2 * 864e5);
         }).length;
         return (
           '<div class="row"><button class="btn o" style="width:auto" onclick="adminBack()">← Back</button><h1>Bookings</h1></div>' +
@@ -2373,7 +2444,7 @@
       function adminBookingsFor(kind, turf) {
         return bk
           .filter(function (b) {
-            return b.pay === kind && (!turf || b.court === turf);
+            return b.pay === kind && (!turf || b.court === turf) && (Date.now() - st(b.date, b.start + b.hours).getTime() <= 2 * 864e5);
           })
           .sort(function (a, b) {
             return (b.created || 0) - (a.created || 0);
@@ -2766,11 +2837,7 @@ function offForm() {
               );
             })
             .join("") +
-          '</div><label>From time</label><select onchange="S.F.f=+this.value">' +
-          opts(0, 23, F.f, fm) +
-          '</select><label>Until</label><select onchange="S.F.to=+this.value">' +
-          opts(1, 24, F.to, fm) +
-          '</select><label>Starts on</label><input type="date" value="' +
+          '</div><label>From time</label>' + vsaTimePickerHtml("ff", F.f, "vsaSetFFrom") + '<label>Until</label>' + vsaTimePickerHtml("ft", F.to, "vsaSetFTo") + '<label>Starts on</label><input type="date" value="' +
           F.s +
           '" onchange="S.F.s=this.value"><label>Ends on</label><input type="date" value="' +
           F.e +
@@ -2901,9 +2968,9 @@ function offForm() {
         render();
       }
       function adminAlertList() {
-        return ADMIN_ALERTS.length ? ADMIN_ALERTS.slice(0, 8).map(function (n) {
+        return (ADMIN_ALERTS.length ? '<div class="row" style="margin-bottom:8px"><span class="mu sm">' + ADMIN_ALERTS.length + ' alerts</span><button type="button" class="btn o" style="width:auto;padding:5px 10px;font-size:12px" onclick="clearAllAlerts()">Clear all</button></div>' : '') + (ADMIN_ALERTS.length ? ADMIN_ALERTS.slice(0, 8).map(function (n) {
           return '<div class="card"><div class="row"><b>' + esc(n.title) + '</b><span class="mu sm">' + fdt(n.t) + '</span></div><p class="sm mu" style="margin-top:4px">' + esc(n.msg) + '</p></div>';
-        }).join("") : '<div class="card mu sm">No admin alerts yet.</div>';
+        }).join("") : '<div class="card mu sm">No admin alerts yet.</div>');
       }
       function toggleNotificationPanel(button) {
         var panel = document.getElementById("notification-panel");
@@ -2928,11 +2995,11 @@ function offForm() {
         }).join("");
         var autoHtml = "";
         var phonePermission = window.Notification && Notification.permission === "granted" ? "Mobile numbertifications are enabled" : "Turn on Mobile numbertifications";
-        var notifHtml = '<div class="card"><button class="btn o" style="margin:0 0 12px" type="button" onclick="askNP()">🔔 ' + phonePermission + '</button><button class="notification-toggle" type="button" aria-expanded="false" onclick="toggleNotificationPanel(this)"><span><b>Manage notifications</b></span><span class="nt-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="notification-panel" id="notification-panel"><div class="notification-panel-inner">' + prefHtml + '</div></div></div>';
+        var notifHtml = '<div class="card"><button class="btn o" style="margin:0 0 12px" type="button" onclick="toggleAppNotif()">🔔 ' + phonePermission + '</button><button class="notification-toggle" type="button" aria-expanded="false" onclick="toggleNotificationPanel(this)"><span><b>Manage notifications</b></span><span class="nt-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="notification-panel" id="notification-panel"><div class="notification-panel-inner">' + prefHtml + '</div></div></div>';
 
         return '<h1>Profile</h1><h2>Appearance</h2><div class="card"><div class="row"><div><b>Theme</b><p class="mu sm"></p></div><button class="btn o" style="width:auto;min-width:125px" onclick="toggleTheme()">🌙 / ☀️ Theme</button></div></div>' +
           '<div class="card vsa-settings-card' + (window._vsaSettingsOpen ? ' open' : '') + '" id="vsaSettingsCard"><button type="button" class="vsa-settings-head" onclick="toggleVsaSettings()"><span class="vsa-settings-head-left"><span class="vsa-settings-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span><b>Settings</b></span></span><svg class="vsa-settings-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="vsa-settings-body"><div class="vsa-settings-inner"><div class="vsa-settings-sub">Notifications</div>' + notifHtml + '<div class="vsa-settings-sub">Language</div><div class="vsa-lang-pills"><button type="button" class="vsa-lang-pill' + (window.getVsaLang && getVsaLang()==='en' ? ' active' : '') + '" data-lang="en" onclick="setVsaLang(\'en\')">English</button><button type="button" class="vsa-lang-pill' + (window.getVsaLang && getVsaLang()==='hi' ? ' active' : '') + '" data-lang="hi" onclick="setVsaLang(\'hi\')">हिन्दी</button><button type="button" class="vsa-lang-pill' + (window.getVsaLang && getVsaLang()==='mr' ? ' active' : '') + '" data-lang="mr" onclick="setVsaLang(\'mr\')">मराठी</button></div></div></div></div>' +
-          '<h2>Contact</h2><div class="card"><div class="row"><div><b>VSA Gaming Zone</b><p class="mu sm"></p><p>8446444852</p></div><a href="tel:8446444852" class="btn" style="width:auto;text-decoration:none;display:inline-block">Call</a></div></div>' +
+          '<div class="vsa-legal-row"><button type="button" class="vsa-legal-link" onclick="openLegal(\'privacy\')">Privacy Policy</button><span>·</span><button type="button" class="vsa-legal-link" onclick="openLegal(\'terms\')">Terms &amp; Conditions</button></div>' + '<h2>Contact</h2><div class="card"><div class="row"><div><b>VSA Gaming Zone</b><p class="mu sm"></p><p>8446444852</p></div><a href="tel:8446444852" class="btn" style="width:auto;text-decoration:none;display:inline-block">Call</a></div></div>' +
           '<button class="btn o" onclick="' + (S.admin ? "admOut()" : "admLogin()") + '">' + (S.admin ? "Admin logout" : "Admin login") + '</button><button class="btn d" style="margin-top:10px" onclick="askReset()">Reset all bookings</button>';
       }
       /* ===== VSA GAMING ZONE OVERRIDES: 24h, 15-min slots, filters, tariff pricing ===== */
@@ -3129,7 +3196,7 @@ osheet = function () {
   var h = '<div class="row"><h1 style="font-size:19px">Add booking</h1><button class="btn t" style="width:auto;padding:4px 8px" onclick="closeS()">✕</button></div><label>Category</label><div class="pay" style="flex-wrap:wrap">' +
     CATS.map(function (c) { return '<button style="flex:1 1 40%" class="' + (C.k === c.k ? "on" : "") + '" onclick="S.O.court=\'' + c.k + "1';osheet()\">" + c.n + "</button>"; }).join("") + "</div>" +
     (C.c > 1 ? "<label>" + C.p + ' number</label><select onchange="S.O.court=this.value;osheet()">' + unitsOf(C.k).map(function (u) { return '<option value="' + u + '"' + (u === O.court ? " selected" : "") + ">" + sn(u) + "</option>"; }).join("") + "</select>" : "") +
-    '<label>Start date</label><input type="date" value="' + O.date + '" onchange="S.O.date=this.value;osheet()"><label>Start time</label><select onchange="S.O.start=+this.value;osheet()">' + t_ + '</select><label>Duration</label><select onchange="S.O.hours=+this.value;osheet()">' + d_ + '</select><label>Booking type</label><div class="pay"><button class="' + (O.block ? "" : "on") + '" onclick="S.O.block=false;osheet()">Walk-in (cash)</button><button class="' + (O.block ? "on" : "") + '" onclick="S.O.block=true;osheet()">Block slot</button></div><label>Repeat</label><div class="pay">' +
+    '<label>Start date</label><input type="date" value="' + O.date + '" onchange="S.O.date=this.value;osheet()"><label>Start time</label>' + vsaTimePickerHtml("os", O.start, "vsaSetOStart") + '<label>Duration</label><select onchange="S.O.hours=+this.value;osheet()">' + d_ + '</select><label>Booking type</label><div class="pay"><button class="' + (O.block ? "" : "on") + '" onclick="S.O.block=false;osheet()">Walk-in (cash)</button><button class="' + (O.block ? "on" : "") + '" onclick="S.O.block=true;osheet()">Block slot</button></div><label>Repeat</label><div class="pay">' +
     [["once", "Once"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(function (x) { return '<button class="' + (O.repeat === x[0] ? "on" : "") + '" onclick="S.O.repeat=\'' + x[0] + "';osheet()\">" + x[1] + "</button>"; }).join("") + "</div>";
   if (O.repeat !== "once") {
     h += '<label>Repeat on these days</label><div class="pay" style="flex-wrap:wrap">' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { return '<button style="flex:0 0 22%" class="' + (O.days.indexOf(i) >= 0 ? "on" : "") + '" onclick="tgd(' + i + ')">' + DN[i] + "</button>"; }).join("") + "</div>";
@@ -3159,7 +3226,7 @@ admSave = function () {
 };
 adminTurfGo = function (t) { S.bturf = t; S.bq = {}; adminPageGo("online"); };
 adminBookingsV = function () {
-  var total = bk.filter(function (b) { return b.pay === "upi" || b.pay === "cash"; }).length;
+  var total = bk.filter(function (b) { return (b.pay === "upi" || b.pay === "cash") && (Date.now() - st(b.date, b.start + b.hours).getTime() <= 2 * 864e5); }).length;
   return '<div class="row"><button class="btn o" style="width:auto" onclick="adminBack()">← Back</button><h1>Bookings</h1></div><p class="mu sm" style="margin:8px 0 14px">Choose a station to see its UPI and cash bookings.</p><div class="card"><div class="kv"><span>Total bookings</span><b>' + total + "</b></div></div>" +
     CATS.map(function (c) {
       return "<h2>" + c.i + " " + c.n + '</h2><div class="card"><div class="st-grid"' + (c.c === 1 ? ' style="grid-template-columns:1fr"' : '') + '>' + unitsOf(c.k).map(function (u) {
@@ -3492,7 +3559,7 @@ function trnHourToTime(h) {
 function trnListAdmin() {
   refreshTournaments();
   return (TRN.length ? TRN.map(function (t) {
-    var tg = (t.targets || []).map(trnTargetLabel).join(", ");
+    var tg = typeof trnFormatTargets === "function" ? trnFormatTargets(t.targets) : (t.targets || []).map(trnTargetLabel).join(", ");
     return '<div class="card" style="margin-bottom:8px"><div class="row"><b>' + esc(t.title) + '</b><span class="tag ' + (t.on ? "t-up" : "t-dn") + '">' + (t.on ? "Active" : "Off") + '</span></div>' +
       '<p class="sm" style="margin-top:4px">' + esc(t.org || "") + (t.mobile ? ' · ' + esc(t.mobile) : '') + '</p>' +
       '<p class="sm">' + fd(t.date) + ' · ' + fm(t.start) + ' – ' + fm(t.end) + (t.fee ? ' · ₹' + esc(t.fee) : '') + '</p>' +
@@ -3546,7 +3613,7 @@ function trnSheet() {
     '<div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1"><label>Start time</label>' + vsaTimePickerHtml("ts", T.start, "vsaSetTStart") + '</div>' +
     '<div style="flex:1"><label>End time</label>' + vsaTimePickerHtml("te", T.end, "vsaSetTEnd") + '</div></div>';
   
-  h += '<div class="vsa-trn-grp"><div class="vsa-trn-grp-lbl">PC (1 – 20)</div><div class="vsa-trn-pc-grid">' +
+  h += '<div class="vsa-trn-grp"><div class="row" style="margin-bottom:6px"><div class="vsa-trn-grp-lbl" style="margin:0">PC (1 – 20)</div><button type="button" class="btn o" style="width:auto;padding:4px 10px;font-size:11.5px;margin:0" onclick="trnToggleAllPC()">' + (Array.from({length:20},function(_,i){return "pc"+(i+1);}).every(function(c){return T.targets.indexOf(c)>=0;}) ? "Deselect all PC" : "Select all PC") + '</button></div><div class="vsa-trn-pc-grid">' +
     Array.from({length:20}, function(_,i){ var c="pc"+(i+1); var on=T.targets.indexOf(c)>=0; return '<button type="button" class="vsa-trn-chip '+(on?'on':'')+'" onclick="trnToggleTarget(\''+c+'\')">PC '+(i+1)+'</button>'; }).join("") +
     '</div></div>' +
     '<div class="vsa-trn-grp"><div class="vsa-trn-grp-lbl">PlayStation (1 – 4)</div><div class="vsa-trn-ps-grid">' +
@@ -3591,7 +3658,7 @@ occ = function (c, d, h) {
   refreshTournaments();
   for (var i = 0; i < TRN.length; i++) {
     var t = TRN[i];
-    if (t.on && t.date === d && (t.targets || []).indexOf(c) >= 0 && h >= t.start && h < t.end) {
+    if (t.on && t.date === d && (t.targets || []).map(String).indexOf(String(c)) >= 0 && h >= t.start && h < t.end) {
       return { by: "tournament", name: (typeof S !== "undefined" && (S.admin || S.owner)) ? t.title : "Booked" };
     }
   }
@@ -3753,6 +3820,145 @@ function vsaTimePickerHtml(id, curHour, onPickFn) {
 function vsaSetOStart(h) { if (S.O) { S.O.start = h; osheet(); } }
 function vsaSetTStart(h) { if (S.T) { S.T.start = h; trnSheet(); } }
 function vsaSetTEnd(h) { if (S.T) { S.T.end = h; trnSheet(); } }
+function vsaSetFFrom(h) { if (S.F) { S.F.f = h; fsheet(); } }
+function vsaSetFTo(h) { if (S.F) { S.F.to = h || 24; fsheet(); } }
+
+</script>
+<script>
+
+function trnToggleAllPC() {
+  if (!S.T) return;
+  var pcs = Array.from({length: 20}, function(_, i) { return "pc" + (i + 1); });
+  var allOn = pcs.every(function(c) { return S.T.targets.indexOf(c) >= 0; });
+  if (allOn) {
+    S.T.targets = S.T.targets.filter(function(c) { return pcs.indexOf(c) < 0; });
+  } else {
+    pcs.forEach(function(c) { if (S.T.targets.indexOf(c) < 0) S.T.targets.push(c); });
+  }
+  trnSheet();
+}
+function trnFormatTargets(targets) {
+  if (!targets || !targets.length) return "";
+  var pcs = [], pss = [], others = [];
+  targets.forEach(function(c) {
+    var s = String(c);
+    if (/^pc\d+$/.test(s)) pcs.push(+s.slice(2));
+    else if (/^ps\d+$/.test(s)) pss.push(+s.slice(2));
+    else if (s === "vr1") others.push("VR");
+    else if (s === "sim1") others.push("Simulator");
+    else others.push(trnTargetLabel(c));
+  });
+  var out = [];
+  if (pcs.length === 20) out.push("All PCs (1–20)");
+  else if (pcs.length) {
+    pcs.sort(function(a,b){return a-b;});
+    out.push("PC " + pcs.join(", "));
+  }
+  if (pss.length === 4) out.push("All PlayStation (1–4)");
+  else if (pss.length) {
+    pss.sort(function(a,b){return a-b;});
+    out.push("PS " + pss.join(", "));
+  }
+  return out.concat(others).join(" · ");
+}
+
+</script>
+<script>
+
+/* === VSA Rock-Solid Date Scroll Preservation & Mobile Notifications === */
+(function () {
+  var NOTIF_KEY = (typeof K !== "undefined" && K.b ? K.b.split("_")[0] : "vsa") + "_notif_enabled";
+  window._vsaDatesScroll = window._vsaDatesScroll || [];
+
+  document.addEventListener("scroll", function (e) {
+    var el = e.target;
+    if (el && el.classList && el.classList.contains("dates")) {
+      var all = document.querySelectorAll(".dates");
+      var idx = Array.prototype.indexOf.call(all, el);
+      if (idx >= 0) window._vsaDatesScroll[idx] = el.scrollLeft;
+    }
+  }, true);
+
+  function restoreDatesScroll() {
+    var all = document.querySelectorAll(".dates");
+    for (var i = 0; i < all.length; i++) {
+      var pos = window._vsaDatesScroll[i];
+      if (typeof pos === "number" && pos > 0) all[i].scrollLeft = pos;
+    }
+  }
+
+  if (typeof window.render === "function" && !window.render._vsaDateKeep2) {
+    var _origR = window.render;
+    window.render = function () {
+      var before = document.querySelectorAll(".dates");
+      for (var i = 0; i < before.length; i++) {
+        window._vsaDatesScroll[i] = before[i].scrollLeft;
+      }
+      _origR.apply(this, arguments);
+      restoreDatesScroll();
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(restoreDatesScroll);
+      setTimeout(restoreDatesScroll, 25);
+    };
+    window.render._vsaDateKeep2 = true;
+  }
+
+  window.isAppNotifOn = function () {
+    try { return localStorage.getItem(NOTIF_KEY) === "true"; } catch (e) { return false; }
+  };
+
+  window.toggleAppNotif = function () {
+    var next = !window.isAppNotifOn();
+    try { localStorage.setItem(NOTIF_KEY, next ? "true" : "false"); } catch (e) {}
+
+    if (next && "Notification" in window && Notification.permission === "default") {
+      try {
+        var p = Notification.requestPermission(function () {
+          if (typeof window.render === "function") window.render();
+        });
+        if (p && typeof p.then === "function") {
+          p.then(function () {
+            if (typeof window.render === "function") window.render();
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    if (typeof window.render === "function") window.render();
+  };
+  window.askNP = window.toggleAppNotif;
+})();
+
+</script>
+<script>
+
+/* === VSA Legal Modals, Clear Alerts & Admin 2-Day Retention === */
+function openLegal(type, fromBooking) {
+  var html = type === "terms" ? '<h3>Terms &amp; Conditions (Admin)</h3><p>Admins are responsible for maintaining accurate schedules, court/turf/station pricing, offers, and tournament blocks, and for safeguarding login credentials.</p><p>Customer contact details visible in the Admin panel must only be used for booking confirmations, updates, and venue coordination.</p>' : '<h3>Privacy Policy (Admin)</h3><p>For Admin accounts, we collect your <b>name</b>, <b>mobile number</b>, <b>email address</b>, and <b>password</b> during sign-up, and require your <b>email address</b> and <b>password</b> for each login once the cloud database is connected.</p><p>Admin access allows viewing customer booking details (name, mobile number, payment status) strictly for venue operations and verification. Completed bookings automatically clear from the admin view 2 days after the slot ends.</p>';
+  var backAction = fromBooking && S.B ? "sheet()" : "closeS()";
+  var backLabel = fromBooking && S.B ? "Back to booking" : "Close";
+  document.getElementById("ov").innerHTML =
+    '<div class="ov" onclick="if(event.target===this)' + backAction + '"><div class="sh">' +
+    '<div class="row" style="margin-bottom:8px"><h1 style="font-size:19px">' + (type === "terms" ? "Terms &amp; Conditions" : "Privacy Policy") + '</h1>' +
+    '<button type="button" class="btn t" style="width:auto;padding:4px 8px" onclick="' + backAction + '">✕</button></div>' +
+    '<div class="card sm" style="line-height:1.55">' + html.replace(/<h3>.*?<\/h3>/, "") + '</div>' +
+    '<button type="button" class="btn" style="margin-top:10px" onclick="' + backAction + '">' + backLabel + '</button>' +
+    '</div></div>';
+}
+function clearAllAlerts() {
+  if (typeof NT !== "undefined") {
+    NT = [];
+    sv("vgz_notes", NT);
+  }
+  if (typeof ADMIN_ALERTS !== "undefined") {
+    ADMIN_ALERTS = [];
+    sv("vgz_admin_alerts", ADMIN_ALERTS);
+  }
+  if (typeof OWNER_ALERTS !== "undefined") {
+    OWNER_ALERTS = [];
+    sv("vgz_owner_alerts", OWNER_ALERTS);
+  }
+  if (typeof render === "function") render();
+}
 
 </script>
 </body>
